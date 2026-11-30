@@ -338,7 +338,7 @@ let FORM_TOUCHED=false,SYNCING=false;
 document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#main'))FORM_TOUCHED=true},true);
 const dbSig=()=>{try{return JSON.stringify([DB.patients,DB.charges,DB.payments,DB.wallet,DB.med,DB.doctors,DB.settings,DB.users,DB.fin,DB.comm])}catch(e){return Math.random()+''}};
 /* ===== تحديث تلقائي للنسخة ===== */
-const APPVER='20261121134841',VERF='index-39.ver.json';
+const APPVER='20261130160013',VERF='index-39.ver.json';
 async function verCheck(){try{if(APPVER.startsWith('__')||document.hidden)return;if([1,2].some(i=>{const m=document.getElementById('modal'+i);return m&&m.style.display==='flex'}))return;if(typeof FORM_TOUCHED!=='undefined'&&FORM_TOUCHED)return;if(typeof DIRTY!=='undefined'&&DIRTY.length)return;
  const r=await fetch(VERF+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===APPVER)return;const k='masar-ver-tried';let t='';try{t=sessionStorage.getItem(k)}catch(e){}if(t===j.v)return;try{sessionStorage.setItem(k,j.v)}catch(e){}
  location.replace(location.pathname+'?v='+j.v)}catch(e){}}
@@ -360,7 +360,7 @@ function render(){FORM_TOUCHED=false;
 function askUnlock(s,cb){modal(`<h2>🔐 ${SECS[s]}</h2><p class="hint">اكتب كلمة سر ${SECS[s]}.</p><input type="password" id="ulP" onkeydown="if(event.key==='Enter')$('#ulOk').click()"><div class="row" style="margin-top:12px"><button class="btn" id="ulOk">فتح</button><button class="btn sec" onclick="closeModal(2)">إلغاء</button></div>`,2);
  setTimeout(()=>$('#ulP')&&$('#ulP').focus(),50);
  $('#ulOk').onclick=async()=>{busy(true);let r;try{r=await sb.rpc('m_unlock',{p_section:s,p_password:$('#ulP').value})}catch(e){r={error:e}}busy(false);if(r.error)return alert(isNet(r.error)?'لا يوجد اتصال بالإنترنت':'خطأ: '+errMsg(r.error));if(!r.data)return alert('كلمة السر غير صحيحة');UNLOCK[s]={token:r.data.token,until:Date.now()+LOCK_MS};closeModal(2);cb()}}
-const xFull=()=>ME&&(ME.role==='admin'||unlocked('report'));
+const xFull=()=>ME&&unlocked('report');
 async function go(v,a){const s=SECOF[v];if(v!==VIEW)for(const k in UNLOCK)if(k!==s&&!(v==='expenses'&&k==='report'))delete UNLOCK[k];if(s&&!unlocked(s))return askUnlock(s,()=>go(v,a));
  if(v==='report'||v==='expenses'){busy(true);try{await (v==='expenses'&&!xFull()?loadFin():loadPriv())}catch(e){busy(false);return alert('تعذّر تحميل البيانات: '+errMsg(e))}busy(false)}
  VIEW=v;ARG=a;render();scrollTo(0,0)}
@@ -732,10 +732,10 @@ function shares(profit){const L=partners(),tot=L.reduce((s,p)=>s+(+p.pct||0),0)|
 function allRange(){return{from:'2000-01-01',to:dayKey(nowISO())}}
 function monthRange(off){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);const s=dayKey(d.toISOString());const e=new Date(d.getFullYear(),d.getMonth()+1,0);return{from:s,to:dayKey(e.toISOString())}}
 function cashBox(){const s=(a,f)=>a.reduce((t,x)=>t+f(x),0);return r2(s(DB.payments.filter(x=>!x.void&&x.for!=='ext'),x=>x.amount)-s(DB.comm.filter(x=>!x.void&&x.status==='paid'),x=>x.amount)-s(exps(),x=>x.amount))}
-function vExpQuick(){const L=DB.fin.filter(x=>x.kind==='exp').sort((x,y)=>y.at.localeCompare(x.at));
+function vExpQuick(){const T3=Date.now()-3*864e5,L=DB.fin.filter(x=>x.kind==='exp'&&x.src!=='payroll'&&x.cat!=='رواتب'&&x.cat!==WD&&!x.partner&&new Date(x.at).getTime()>=T3).sort((x,y)=>y.at.localeCompare(x.at));
  return`<div class="card"><h2>💸 تسجيل مصروف</h2><p class="hint">سجّل أي حاجة اتشترت أو اتدفعت. التعديل أو الإلغاء من الإدارة بس.</p><div class="grid">
  <div><label>التاريخ</label><input type="datetime-local" id="xAt" value="${localInput()}"></div>
- <div><label>البند *</label><select id="xCat">${XCATS.filter(c=>c!==WD).map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+ <div><label>البند *</label><select id="xCat">${XCATS.filter(c=>c!==WD&&c!=='رواتب').map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
  <div><label>اشترينا إيه بالظبط؟ (الوصف) *</label><input id="xDesc" placeholder="مثال: 2 كرتونة مياه + منظفات"></div>
  <div><label>المبلغ (${esc(DB.settings.cur)}) *</label><input id="xAmt" type="number" min="0" step="0.01"></div>
  <div><label>اللي دفع / استلم</label><input id="xBy" list="xByL" value="${esc(rcvList()[0]||'')}"><datalist id="xByL">${rcvList().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
@@ -746,7 +746,7 @@ function vExp(a){if(!xFull())return vExpQuick();a=a||monthRange(0);const inR=iso
  const g={};act.forEach(x=>g[x.cat]=r2((g[x.cat]||0)+x.amount));const names=[...new Set(DB.fin.filter(x=>x.kind==='exp').map(x=>x.paidBy).filter(Boolean))];
  return`<div class="card"><h2>💸 تسجيل مصروف</h2><p class="hint">كل مصروف بيتخصم تلقائياً من رصيد الخزنة وصافي الربح في التقرير. سحب الشركاء بقى في صفحة <b>التقارير</b> لوحده.</p><div class="grid">
  <div><label>التاريخ</label><input type="datetime-local" id="xAt" value="${localInput()}"></div>
- <div><label>البند *</label><select id="xCat">${XCATS.filter(c=>c!==WD).map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+ <div><label>البند *</label><select id="xCat">${XCATS.filter(c=>c!==WD&&c!=='رواتب').map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
  <div id="xPW" style="display:none"><label>الشريك اللي سحب *</label><select id="xPartner"><option value="">— اختر —</option>${partners().map(p=>`<option>${esc(p.name)}</option>`).join('')}</select></div>
  <div><label>اشترينا إيه بالظبط؟ (الوصف) *</label><input id="xDesc" placeholder="مثال: 2 كرتونة مياه + منظفات"></div>
  <div><label>المبلغ (${esc(DB.settings.cur)}) *</label><input id="xAmt" type="number" min="0" step="0.01"></div>
