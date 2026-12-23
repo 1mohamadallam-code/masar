@@ -338,7 +338,7 @@ let FORM_TOUCHED=false,SYNCING=false;
 document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#main'))FORM_TOUCHED=true},true);
 const dbSig=()=>{try{return JSON.stringify([DB.patients,DB.charges,DB.payments,DB.wallet,DB.med,DB.doctors,DB.settings,DB.users,DB.fin,DB.comm])}catch(e){return Math.random()+''}};
 /* ===== تحديث تلقائي للنسخة ===== */
-const APPVER='20261223145504',VERF='index-39.ver.json';
+const APPVER='20261223151134',VERF='index-39.ver.json';
 async function verCheck(){try{if(APPVER.startsWith('__')||document.hidden)return;if([1,2].some(i=>{const m=document.getElementById('modal'+i);return m&&m.style.display==='flex'}))return;if(typeof FORM_TOUCHED!=='undefined'&&FORM_TOUCHED)return;if(typeof DIRTY!=='undefined'&&DIRTY.length)return;
  const r=await fetch(VERF+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===APPVER)return;const k='masar-ver-tried';let t='';try{t=sessionStorage.getItem(k)}catch(e){}if(t===j.v)return;try{sessionStorage.setItem(k,j.v)}catch(e){}
  location.replace(location.pathname+'?v='+j.v)}catch(e){}}
@@ -426,7 +426,7 @@ function calc(p){const box=$('#'+p+'sum');if(!box)return;if(pkOn(p)){const t=val
 function daysTxt(amt,rate){const d=Math.floor(r2(amt)/rate+1e-9),rest=r2(amt-d*rate);return`${d} يوم${rest>0?` + ${money(rest)}`:''}`}
 function readCharge(p,pid){const si=$('#'+p+'svc').value;if(si===''){alert('اختر البند / الخدمة');return null}
  const sname=si==='custom'?$('#'+p+'cname').value.trim():(PRE.find(y=>y.v===si)||{}).n||DB.settings.services[si].name;if(!sname){alert('اكتب اسم البند');return null}
- const qty=qtyOf(p),unit=r2(val(p+'fee')),fee=feeOf(p),dAmt=discOf(p,fee),dr=$('#'+p+'dr').value.trim();if(dAmt>0&&!dr){alert('اكتب سبب الخصم');return null}
+ const qty=qtyOf(p),unit=r2(val(p+'fee')),fee=feeOf(p),dAmt=discOf(p,fee),dr=$('#'+p+'dr').value.trim();if(p==='v'&&!(fee>0)){alert('اكتب سعر البند ('+sname+') — السعر فاضي.\nلو الأهل دفعوا، اكتب نفس المبلغ في خانة السعر.');setTimeout(()=>{const f=$('#'+p+(pkOn(p)?'pkt':'fee'));if(f)f.focus()},30);return null}if(dAmt>0&&!dr){alert('اكتب سبب الخصم');return null}
  const a=$('#'+p+'at').value;return{id:uid(),patientId:pid,at:a?new Date(a).toISOString():nowISO(),createdAt:nowISO(),by:ME.name,service:sname,qty,unit,fee,discType:dAmt>0?$('#'+p+'dt').value:'',discVal:dAmt>0?val(p+'dv'):0,discAmt:dAmt,discReason:dAmt>0?dr:'',discApprovedBy:'',net:r2(fee-dAmt),note:$('#'+p+'note').value.trim(),followId:'',void:false,grp:($('#'+p+'grp')||{}).value||'other',...(pkOn(p)&&!['wash','ext'].includes(($('#'+p+'grp')||{}).value)?{stay:true,days:qty,pkg:fee}:{})}}
 function readPay(p,pid){const a=r2(val(p+'pa'));if(a<=0)return null;const rv=$('#'+p+'rcv');if(rv&&!rv.value.trim()){alert('اكتب اسم المستلم');return false}if(rv)SafeStore.setItem('masar_rcv',rv.value.trim());const m=$('#'+p+'pm').value,cash=m==='كاش',txn=cash?'':$('#'+p+'txn').value.trim();
  if(!cash&&!txn){alert('اكتب رقم العملية / المرجع للدفع غير النقدي');return false}
